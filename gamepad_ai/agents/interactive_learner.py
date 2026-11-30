@@ -48,18 +48,40 @@ def run_adaptive_learning_session(
         prev_x = 40
         stuck_counter = 0
 
-        print(f"\n▶️ [RUN #{episode}] Mario starting traversal...")
+        # If the bot has already beaten the level, enter Speed Mastery Mode!
+        # Mutate jump windows to shave off frames and get faster every run.
+        is_optimizing = len(memory_agent.memory.get("jump_windows", [])) >= 20 and memory_agent.memory.get("record", {}).get("best_steps", 9999) < 2000
+        candidate_windows = None
+        if is_optimizing:
+            candidate_windows = memory_agent.mutate_for_speed()
+            active_windows = candidate_windows
+        else:
+            active_windows = memory_agent.memory["jump_windows"]
+
+        best_steps = memory_agent.memory.get("record", {}).get("best_steps", 1177)
+        best_sec = memory_agent.memory.get("record", {}).get("best_time_sec", 19.62)
+        mode_label = f"Speedrun Optimization (Target: <{best_steps}f / {best_sec}s)" if is_optimizing else "Exploration & Mastery"
+        print(f"\n▶️ [RUN #{episode}/{max_episodes}] Mode: {mode_label}")
+
         while step < 1400:
             step += 1
             x = info.get('x_pos', 40)
             y = info.get('y_pos', 0)
             ep_max_x = max(ep_max_x, x)
 
-            action, status = memory_agent.get_action(x, y, step)
+            # Override agent's active jump windows if exploring speed mutation
+            if is_optimizing:
+                orig_windows = memory_agent.memory["jump_windows"]
+                memory_agent.memory["jump_windows"] = active_windows
+                action, status = memory_agent.get_action(x, y, step)
+                memory_agent.memory["jump_windows"] = orig_windows
+            else:
+                action, status = memory_agent.get_action(x, y, step)
+
             obs, reward, terminated, truncated, info = env.step(action)
 
-            # Record telemetry
-            hud_status = f"Run {episode} | {status}"
+            # Record telemetry with real-time HUD
+            hud_status = f"Run {episode} | {status} | Record: {best_steps}f"
             flag = info.get('flag_get', False)
             recorder.write_frame(obs, step, x, ep_max_x, hud_status, flag=flag)
 
@@ -72,9 +94,6 @@ def run_adaptive_learning_session(
 
             if flag or x >= 3161:
                 flag = True
-                print(f"🏆 [RUN #{episode}] SUCCESS! FLAGPOLE REACHED AT X = {x} in {step} frames ({step/60.0:.2f}s)!")
-                for _ in range(60):
-                    recorder.write_frame(obs, step, x, ep_max_x, f"🏆 RUN {episode}: LEVEL BEATEN!", flag=True)
                 break
 
             if terminated or stuck_counter >= 45:
@@ -84,16 +103,30 @@ def run_adaptive_learning_session(
                 for _ in range(20):
                     recorder.write_frame(obs, step, fail_x, ep_max_x, f"💥 {failure_reason} AT X={fail_x} - ADAPTING...")
 
-                # Trigger adaptation from mistake
-                learned = memory_agent.learn_from_death(fail_x, step)
-                if not learned:
-                    print("⚠️ Could not adapt past this obstacle.")
+                if not is_optimizing:
+                    # Trigger adaptation from mistake
+                    learned = memory_agent.learn_from_death(fail_x, step)
+                    if not learned:
+                        print("⚠️ Could not adapt past this obstacle.")
                 break
 
         max_distance_seen = max(max_distance_seen, ep_max_x)
+
+        # Evaluate performance: Check if we beat the personal best time!
         if flag:
-            print(f"\n🎉 AGENT HAS MASTERED LEVEL 1-1 AFTER {episode} EPISODES OF LEARNING!")
-            break
+            time_sec = round(step / 60.0, 3)
+            print(f"🏁 [RUN #{episode}] Level Completed in {step} frames ({time_sec}s)!")
+            for _ in range(45):
+                recorder.write_frame(obs, step, ep_max_x, ep_max_x, f"🏁 FINISHED IN {step} FRAMES ({time_sec}s)!", flag=True)
+
+            improved = memory_agent.optimize_record(step, ep_max_x, flag=True)
+            if improved and is_optimizing and candidate_windows:
+                # Permanently adopt faster jump windows!
+                memory_agent.memory["jump_windows"] = candidate_windows
+                memory_agent.save_memory()
+                print("🚀 Faster speedrun trajectory permanently adopted!")
+        elif is_optimizing:
+            memory_agent.optimize_record(step, ep_max_x, flag=False)
 
     env.close()
     recorder.close()

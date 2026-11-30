@@ -41,10 +41,25 @@ class EpisodicMemoryAgent:
         if os.path.exists(self.memory_file):
             try:
                 with open(self.memory_file, "r") as f:
-                    return json.load(f)
+                    data = json.load(f)
+                    if "record" not in data:
+                        data["record"] = {
+                            "best_steps": 1177,
+                            "best_time_sec": 19.62,
+                            "generations": 0
+                        }
+                    return data
             except Exception:
                 pass
-        return {"jump_windows": [], "death_log": []}
+        return {
+            "jump_windows": [],
+            "death_log": [],
+            "record": {
+                "best_steps": 9999,
+                "best_time_sec": 999.0,
+                "generations": 0
+            }
+        }
 
     def save_memory(self):
         os.makedirs(os.path.dirname(self.memory_file), exist_ok=True)
@@ -57,6 +72,63 @@ class EpisodicMemoryAgent:
 
         with open(self.memory_file, "w") as f:
             json.dump(self.memory, f, indent=2)
+
+    def optimize_record(self, steps: int, max_x: int, flag: bool) -> bool:
+        """
+        Speedrun Optimization Feedback:
+        Evaluates completion time against all historical runs.
+        Saves new personal bests if faster, and discards slower/failed mutations.
+        """
+        record = self.memory.setdefault("record", {
+            "best_steps": 1177,
+            "best_time_sec": 19.62,
+            "generations": 0
+        })
+        record["generations"] += 1
+        current_time_sec = round(steps / 60.0, 3)
+
+        if flag and steps < record["best_steps"]:
+            shaved_frames = record["best_steps"] - steps
+            shaved_sec = round(shaved_frames / 60.0, 3)
+            print(f"🔥 NEW ALL-TIME RECORD! Cleared level in {steps} frames ({current_time_sec}s)!")
+            print(f"⚡ Shaved {shaved_frames} frames ({shaved_sec}s) off previous best!")
+            record["best_steps"] = steps
+            record["best_time_sec"] = current_time_sec
+            self.save_memory()
+            return True
+        elif flag:
+            print(f"✅ Level Cleared in {steps} frames ({current_time_sec}s). All-Time Record: {record['best_steps']} frames ({record['best_time_sec']}s).")
+            self.save_memory()
+            return False
+        else:
+            print(f"💥 Run failed at X = {max_x} (Step {steps}). Discarding mutation.")
+            return False
+
+    def mutate_for_speed(self) -> List[List[int]]:
+        """
+        Micro-optimizes jump windows by:
+        1. Shaving 1-3 pixels off jump duration (spends more frames sprinting on ground).
+        2. Shifting takeoffs 1-2 pixels closer to obstacles.
+        """
+        import random
+        import copy
+        mutated = copy.deepcopy(self.memory["jump_windows"])
+        if not mutated:
+            return mutated
+
+        num_mutations = random.randint(1, 2)
+        indices = random.sample(range(len(mutated)), min(num_mutations, len(mutated)))
+
+        for idx in indices:
+            sx, ex = mutated[idx]
+            # Try tighter jump duration or slight offset shift
+            delta_len = random.choice([-3, -2, -1, 0, 1])
+            delta_start = random.choice([-1, 0, 1])
+            new_sx = max(40, sx + delta_start)
+            new_ex = max(new_sx + 15, ex + delta_len)
+            mutated[idx] = [new_sx, new_ex]
+
+        return mutated
 
     def clear_memory(self):
         """Reset learned memory to demonstrate learning completely from scratch."""

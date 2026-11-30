@@ -214,5 +214,10 @@
       "death_x": 2946,
       "death_step": 1102
     }
-  ]
+  ],
+  "record": {
+    "best_steps": 1177,
+    "best_time_sec": 19.62,
+    "generations": 2
+  }
 }
