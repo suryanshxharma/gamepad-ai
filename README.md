@@ -1,17 +1,25 @@
 # 🎮 Gamepad AI
 
-> **Autonomous AI Game-Playing, Automated QA Playtesting & Speedrunning Framework.**
+> **Autonomous AI Game-Playing, Self-Improving Speedrunning & Automated Playtesting Framework.**
 
-Gamepad AI is a production-grade framework designed to build, test, and benchmark autonomous AI game agents across retro emulators (NES, SNES) and modern game engines (Godot, Unity). It combines **Reinforcement Learning (PPO)**, **Behavioral Cloning (ConvNet)**, and **Physics-Calibrated Speedrunning Engines**.
+Gamepad AI is a framework designed to build, test, and benchmark autonomous AI game agents across retro emulators (NES, SNES) and modern game engines (Godot, Unity). It combines **Episodic Mistake-Learning & Adaptation**, **Continuous Evolutionary Speedrun Optimization**, **Warm-Started Reinforcement Learning (PPO)**, and **Live HUD Telemetry Recording**.
 
 ---
 
-## Highlights
+## 🌟 Key Capabilities
 
-- **World-Class Speedrunning**: Reaches the flagpole in Super Mario Bros (Level 1-1) in **1,185 frames (~19.75 seconds)** using continuous B-Dash sprint and sub-frame hazard leaps.
-- **Automated QA & Softlock Detection**: Monitors visual state divergence to automatically flag player softlocks, infinite oscillations, and physics clipping boundaries.
-- **High-Definition HUD Replay Recorder**: Automatically captures MP4 video replays embedded with real-time telemetry (distance $X$, in-game clock, decision status).
-- **Flexible Joypad Interfaces**: Seamless Joypad abstraction supporting hardware input recording, discrete Joypad spaces, and continuous gamepads.
+- **Self-Improving Mistake Adaptation (`interactive_learner.py`)**:
+  - The bot can start with **zero prior knowledge** of enemy positions, pits, or obstacles.
+  - When Mario encounters a hazard or dies, the engine analyzes the failure state ($X$, velocity, step), backtracks along the physics trajectory, systematically discovers jump takeoffs, and permanently registers the solution into memory (`replays/episodic_memory.json`).
+  - **Dynamic Obstacle Re-Decision Loop**: If Mario gets blocked by an obstacle or staircase step, it automatically detects that velocity has stopped, resets the NES jump buffer, and chains adaptive vault leaps (`Right + A + B`) over each step to conquer obstacles dynamically.
+- **Continuous Evolutionary Speedrunning (`evolutionary_optimizer.py` & `self_learner.py`)**:
+  - Tests micro-mutations on jump windows to shave off frames and increase ground sprint acceleration.
+  - Rejects bad mutations that cause deaths, and permanently saves records whenever a run beats the previous personal best.
+  - Clears Super Mario Bros Level 1-1 in **1,177 frames (~19.62s)**.
+- **Deep Reinforcement Learning Pipeline (`train_rl.py` & `watch_rl.py`)**:
+  - Warm-starts PPO networks with expert demonstration data (`speedrun_demo.npz`) and fine-tunes with custom velocity rewards, anti-camping timeouts, and flagpole bonuses.
+- **Live On-Screen GUI & High-Definition Telemetry HUD**:
+  - Watch live runs directly on your desktop display (`--render`) in 60 FPS with real-time HUD telemetry ($X$-position, frame counter, time in seconds, and live neural decision status).
 
 ---
 
@@ -21,75 +29,88 @@ Gamepad AI is a production-grade framework designed to build, test, and benchmar
 gamepad-ai/
 ├── gamepad_ai/
 │   ├── agents/
-│   │   ├── speedrunner.py      # Non-stop B-Dash optimal speedrun agent
-│   │   └── bc_agent.py         # ConvNet behavioral cloning policy
+│   │   ├── episodic_learner.py       # Mistake-memory adaptation & obstacle recovery
+│   │   ├── interactive_learner.py    # Multi-episode live learning session runner
+│   │   ├── evolutionary_optimizer.py # Speedrun genome mutation & record optimizer
+│   │   ├── self_learner.py           # Autonomous multi-generation evolution runner
+│   │   ├── speedrunner.py            # Calibrated deterministic B-Dash agent
+│   │   ├── ppo_learner.py            # Warm-started PPO policy network
+│   │   ├── train_rl.py               # PPO training pipeline
+│   │   └── watch_rl.py               # Policy visualizer & evaluation
 │   ├── envs/
-│   │   └── mario_env.py        # Frame stacking & speedrun reward shaping
+│   │   └── mario_env.py              # Grayscale downsampling & 4-frame stacking env
 │   ├── vision/
-│   │   ├── recorder.py         # Telemetry HUD video generator
-│   │   └── softlock_engine.py  # Automated QA softlock detector
-│   └── cli.py                  # Unified CLI entrypoint
+│   │   ├── recorder.py               # HUD telemetry overlay & live GUI screen
+│   │   └── softlock_engine.py        # Visual QA softlock detector
+│   └── cli.py                        # Unified CLI entrypoint
+├── replays/
+│   ├── episodic_memory.json          # Persistent learned hazard-solution memory
+│   ├── speedrun_genome.json          # Persistent evolutionary speedrun genome
+│   └── progression_history.json      # Milestone progression history log
 ├── tests/
-│   └── test_agents.py          # Unit tests
-├── pyproject.toml              # Modern package manifest
+│   └── test_agents.py                # Unit tests
+├── pyproject.toml                    # Package manifest
 └── README.md
 ```
 
 ---
 
-## Quick Start
+## 🚀 Quick Start
 
 ### 1. Installation
-Clone the repository and install dependencies inside your virtual environment:
+Clone the repository and install dependencies in your virtual environment:
 
 ```bash
+git clone https://github.com/suryanshxharma/gamepad-ai.git
 cd gamepad-ai
 pip install -e .
 ```
 
-### 2. Run the Optimal Speedrunner
-Execute the speedrunner agent to clear Super Mario Bros Level 1-1 in ~19.7 seconds:
+### 2. Run the Adaptive Mistake-Learning Agent (Live On Screen)
+Watch the bot learn from scratch, adapt to hazards upon death, and overcome obstacles live on your desktop:
 
 ```bash
-python -m gamepad_ai.cli speedrun --output my_run.mp4
+# Watch Mario learn live on your screen
+python gamepad_ai/agents/interactive_learner.py --episodes 5 --render
+
+# Or start fresh from zero memory to watch the full learning progression
+python gamepad_ai/agents/interactive_learner.py --episodes 5 --render --scratch
 ```
 
-### 3. Run Tests
+### 3. Run the Evolutionary Speedrun Optimizer
+Run multi-generation optimization runs that mutate jump timings to beat the world record:
+
 ```bash
-pytest tests/
+python gamepad_ai/agents/self_learner.py --episodes 5 --render
+```
+
+### 4. Run the Baseline Speedrunner
+Execute the verified physics speedrunner:
+
+```bash
+python -m gamepad_ai.cli speedrun -o replays/speedrun_tape.mp4
+```
+
+### 5. Train & Evaluate Warm-Started Reinforcement Learning (PPO)
+```bash
+# Warm-start from demonstration and fine-tune via RL
+python -m gamepad_ai.cli train-rl --demo speedrun_demo.npz --epochs 20 --steps 15000
+
+# Watch the trained RL agent play
+python -m gamepad_ai.cli watch-rl --model mario_rl_speedrunner.zip --output replays/rl_run.mp4
 ```
 
 ---
 
-## Performance Benchmarks (Super Mario Bros 1-1)
+## 📊 Performance Benchmarks (Super Mario Bros 1-1)
 
-| Agent Mode | Time (Seconds) | Total Frames | Traversal Method |
+| Agent Mode | Time (Seconds) | Total Frames | Strategy |
 | :--- | :--- | :--- | :--- |
 | **Human Baseline** | ~67.8s | 4,068 | Mixed Walk & Jump |
-| **Gamepad AI Speedrunner** | **19.75s** | **1,185** | **Continuous B-Dash Sprint** |
+| **Initial Benchmark** | 19.75s | 1,185 | Calibrated B-Dash Sprint |
+| **Gamepad AI (Self-Learned & Adapted)** | **19.62s** | **1,177** | **Dynamic Re-Decision & Vaulting** |
 
 ---
 
 ## 📄 License
 MIT License.
-
----
-
-## 🧠 Self-Learning RL Pipeline (`gamepad-ai train-rl`)
-
-Gamepad AI features an end-to-end **Warm-Started Reinforcement Learning (PPO)** engine:
-
-1. **Expert Demonstration Warm-Start**: Pre-trains the PPO `CnnPolicy` convolutional feature extractor directly on the optimal 19.75s demonstration dataset (`speedrun_demo.npz`).
-2. **Reinforcement Learning Fine-Tuning**: Trains the agent using Proximal Policy Optimization (PPO) against a customized speedrun environment (`MarioSpeedrunEnv`) with:
-   - Aggressive forward velocity rewards ($2.0 \times \Delta X$).
-   - Anti-camping penalties for staying stationary.
-   - Speedrun completion bonuses ($+500.0$ for flagpole trigger).
-3. **Live Replay HUD**: Inspects real-time actions, frame numbers, and distance progression (`gamepad-ai watch-rl`).
-
-```bash
-# 1. Warm-start policy and train for 15k steps
-python -m gamepad_ai.cli train-rl --demo speedrun_demo.npz --epochs 25 --steps 15000
-
-# 2. Watch trained RL agent run and record video tape
-python -m gamepad_ai.cli watch-rl --model mario_rl_speedrunner.zip --output rl_run.mp4
-```

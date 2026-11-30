@@ -39,6 +39,7 @@ htmlcov/
 
 # Large recorded binaries and model weights (keep sample tapes small or store in cloud)
 *.mp4
+*.mov
 *.zip
 *.pt
 *.npz
