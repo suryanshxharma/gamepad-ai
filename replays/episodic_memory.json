@@ -206,7 +206,7 @@
   "record": {
     "best_steps": 1136,
     "best_time_sec": 18.933,
-    "generations": 32,
+    "generations": 33,
     "flag_trigger_x": 3134
   }
 }
