@@ -14,5 +14,29 @@
     "flag": false,
     "video": "replays/progression_ep_002_x_596.mp4",
     "reason": "New Record Distance: 596/3161"
+  },
+  {
+    "episode": 3,
+    "steps": 1185,
+    "time_seconds": 19.75,
+    "max_x": 3161,
+    "flag_cleared": true,
+    "in_game_timer": 341
+  },
+  {
+    "episode": 4,
+    "steps": 1185,
+    "time_seconds": 19.75,
+    "max_x": 3161,
+    "flag_cleared": true,
+    "in_game_timer": 341
+  },
+  {
+    "episode": 5,
+    "steps": 1185,
+    "time_seconds": 19.75,
+    "max_x": 3161,
+    "flag_cleared": true,
+    "in_game_timer": 341
   }
 ]
