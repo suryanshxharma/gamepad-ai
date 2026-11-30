@@ -55,6 +55,15 @@ def run_speedrunner_cmd(args):
     recorder.close()
     print(f"🎬 Video replay successfully saved to: {output_file}")
 
+def run_learn_cmd(args):
+    from gamepad_ai.agents.rl_trainer import RLSpeedrunnerTrainer
+    episodes = args.episodes or 5
+    trainer = RLSpeedrunnerTrainer(
+        warmstart_weights=args.warmstart,
+        replays_dir=args.replays_dir
+    )
+    trainer.train_episodes(num_episodes=episodes)
+
 def main():
     parser = argparse.ArgumentParser(
         prog="gamepad-ai",
@@ -66,9 +75,17 @@ def main():
     sr_parser = subparsers.add_parser("speedrun", help="Run the optimal Mario 1-1 speedrunner")
     sr_parser.add_argument("-o", "--output", default="speedrun_tape.mp4", help="Output MP4 replay file")
 
+    # Learn command
+    learn_parser = subparsers.add_parser("learn", help="Train self-improving RL agent and record progression videos")
+    learn_parser.add_argument("-e", "--episodes", type=int, default=5, help="Number of training episodes")
+    learn_parser.add_argument("--warmstart", default="models/mario_warmstart_policy.pt", help="Path to warmstart weights")
+    learn_parser.add_argument("--replays-dir", default="replays", help="Directory to save milestone progression videos")
+
     args = parser.parse_args()
     if args.command == "speedrun":
         run_speedrunner_cmd(args)
+    elif args.command == "learn":
+        run_learn_cmd(args)
     else:
         parser.print_help()
         sys.exit(0)

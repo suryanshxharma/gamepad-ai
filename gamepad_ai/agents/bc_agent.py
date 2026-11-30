@@ -1,16 +1,20 @@
 """
-Behavioral Cloning ConvNet agent for Mario.
+PyTorch Actor-Critic & Policy Architecture for Mario.
+Compatible with 4-channel stacked 84x84 inputs and RIGHT_ONLY (5 actions).
+Supports Behavioral Cloning pre-training and warm-starting RL policies.
 """
 
+from typing import Tuple
 import torch
 import torch.nn as nn
 import numpy as np
 
-class MarioPolicyNet(nn.Module):
-    def __init__(self, num_actions: int = 7):
+class MarioActorCritic(nn.Module):
+    def __init__(self, in_channels: int = 4, num_actions: int = 5):
         super().__init__()
-        self.conv = nn.Sequential(
-            nn.Conv2d(3, 32, kernel_size=8, stride=4),
+        # Nature CNN Feature Extractor
+        self.features = nn.Sequential(
+            nn.Conv2d(in_channels, 32, kernel_size=8, stride=4),
             nn.ReLU(),
             nn.Conv2d(32, 64, kernel_size=4, stride=2),
             nn.ReLU(),
@@ -20,18 +24,29 @@ class MarioPolicyNet(nn.Module):
         )
         self.fc = nn.Sequential(
             nn.Linear(64 * 7 * 7, 512),
-            nn.ReLU(),
-            nn.Linear(512, num_actions)
+            nn.ReLU()
         )
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.fc(self.conv(x))
+        # Actor head (action logits)
+        self.actor = nn.Linear(512, num_actions)
 
-    def predict(self, frame: np.ndarray, device: torch.device) -> int:
-        import cv2
-        resized = cv2.resize(frame, (84, 84))
-        tensor = torch.tensor(resized, dtype=torch.float32).permute(2, 0, 1).unsqueeze(0) / 255.0
-        tensor = tensor.to(device)
+        # Critic head (state value estimate)
+        self.critic = nn.Linear(512, 1)
+
+    def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        feat = self.fc(self.features(x / 255.0))
+        logits = self.actor(feat)
+        value = self.critic(feat)
+        return logits, value
+
+    def act(self, obs: np.ndarray, device: torch.device, deterministic: bool = False) -> int:
+        if obs.ndim == 3:
+            obs = np.expand_dims(obs, axis=0)
+        tensor = torch.tensor(obs, dtype=torch.float32, device=device)
         with torch.no_grad():
-            logits = self(tensor)
-            return int(torch.argmax(logits, dim=1).item())
+            logits, _ = self(tensor)
+            if deterministic:
+                return int(torch.argmax(logits, dim=1).item())
+            probs = torch.softmax(logits, dim=1)
+            dist = torch.distributions.Categorical(probs)
+            return int(dist.sample().item())

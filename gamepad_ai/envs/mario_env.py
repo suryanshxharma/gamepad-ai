@@ -1,11 +1,18 @@
 """
 Custom Mario environments with Frame Stacking, Frame Skip, and Speedrun reward shaping.
+Supports both Gymnasium and Gym wrappers.
 """
 
 from typing import Tuple, Dict, Any
-import gym
 import numpy as np
 import cv2
+
+try:
+    import gymnasium as gym
+    from gymnasium import spaces
+except ImportError:
+    import gym
+    from gym import spaces
 
 class MarioSpeedrunEnv(gym.Wrapper):
     """
@@ -14,7 +21,7 @@ class MarioSpeedrunEnv(gym.Wrapper):
     - 4-frame stacking for temporal motion context
     - Forward progress, speed incentive, and death penalty reward shaping
     """
-    def __init__(self, env: gym.Env, frame_skip: int = 4):
+    def __init__(self, env: Any, frame_skip: int = 1):
         super().__init__(env)
         self.frame_skip = frame_skip
         self.frames = []
@@ -22,7 +29,7 @@ class MarioSpeedrunEnv(gym.Wrapper):
         self.prev_time = 400
         self.idle_steps = 0
 
-        self.observation_space = gym.spaces.Box(
+        self.observation_space = spaces.Box(
             low=0, high=255, shape=(4, 84, 84), dtype=np.uint8
         )
 
@@ -32,7 +39,12 @@ class MarioSpeedrunEnv(gym.Wrapper):
         return resized
 
     def reset(self, **kwargs) -> Tuple[np.ndarray, Dict[str, Any]]:
-        obs, info = self.env.reset(**kwargs)
+        res = self.env.reset(**kwargs)
+        if isinstance(res, tuple):
+            obs, info = res[0], res[1]
+        else:
+            obs, info = res, {}
+            
         processed = self._preprocess(obs)
         self.frames = [processed] * 4
         self.prev_x = info.get('x_pos', 40)
@@ -47,7 +59,13 @@ class MarioSpeedrunEnv(gym.Wrapper):
         info = {}
 
         for _ in range(self.frame_skip):
-            obs, reward, term, trunc, info = self.env.step(action)
+            res = self.env.step(action)
+            if len(res) == 5:
+                obs, reward, term, trunc, info = res
+            else:
+                obs, reward, term, info = res
+                trunc = False
+                
             total_reward += reward
             if term or trunc:
                 terminated = term
@@ -62,9 +80,9 @@ class MarioSpeedrunEnv(gym.Wrapper):
         current_time = info.get('time', self.prev_time)
         flag = info.get('flag_get', False)
 
-        # Reward shaping: aggressive forward speed
+        # Speedrun reward shaping: aggressive forward speed
         dx = current_x - self.prev_x
-        shaped_reward = dx * 2.0
+        shaped_reward = dx * 2.0 - 0.1  # -0.1 time penalty per frame to incentivize speed!
 
         if dx <= 0:
             self.idle_steps += 1
@@ -73,7 +91,7 @@ class MarioSpeedrunEnv(gym.Wrapper):
             self.idle_steps = 0
 
         # Anti-camping timeout
-        if self.idle_steps > 80:
+        if self.idle_steps > 120:
             shaped_reward -= 20.0
             terminated = True
 
