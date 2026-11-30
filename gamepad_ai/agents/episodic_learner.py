@@ -61,13 +61,13 @@ class EpisodicMemoryAgent:
         # Default naive action: sprint forward
         return 3, "DEFAULT ACTION: SPRINT"
 
-    def learn_from_death(self, death_x: int, death_step: int, env) -> bool:
+    def learn_from_death(self, death_x: int, death_step: int, env=None) -> bool:
         """
         Active Learning Procedure:
-        Given a death at death_x, test jump adaptations in the preceding window
+        Given a death or obstacle block at death_x, test jump adaptations in the preceding window
         until finding a solution that successfully clears the obstacle.
         """
-        print(f"\n🧠 [LEARNING PROCEDURE INITIATED] Died at X = {death_x} (Step {death_step})")
+        print(f"\n🧠 [LEARNING PROCEDURE INITIATED] Obstacle encountered at X = {death_x} (Step {death_step})")
         print(f"Analyzing preceding physics trajectory to adapt behavior...")
 
         self.memory["death_log"].append({
@@ -79,23 +79,23 @@ class EpisodicMemoryAgent:
         best_progress = death_x
 
         # Systematically probe adaptations (jump start offsets and durations)
-        for jump_len in [25, 35, 45, 55]:
-            for offset in range(10, 160, 10):
+        for jump_len in [25, 30, 40, 50]:
+            for offset in range(5, 120, 8):
                 sx = death_x - offset - jump_len
                 ex = sx + jump_len
-                if sx < 0:
+                if sx < 40:
                     continue
 
                 test_windows = sorted(self.memory["jump_windows"] + [[sx, ex]])
-                cleared, new_x = self._test_candidate_windows(test_windows, max_steps=death_step + 100)
+                cleared, new_x = self._test_candidate_windows(test_windows, max_steps=death_step + 120)
 
                 if new_x > best_progress:
                     best_progress = new_x
                     best_window = [sx, ex]
                     print(f"  → Testing leap at X={sx}..{ex}: Survived past X={death_x} to X={new_x}!")
-                    if new_x > death_x + 60 or cleared:
+                    if new_x > death_x + 50 or cleared:
                         break
-            if best_window and best_progress > death_x + 60:
+            if best_window and best_progress > death_x + 50:
                 break
 
         if best_window:
@@ -116,12 +116,20 @@ class EpisodicMemoryAgent:
 
         step = 0
         max_x = 0
+        prev_x = 40
+        stuck_cnt = 0
         flag = False
 
         while step < max_steps:
             step += 1
             x = info.get('x_pos', 40)
             max_x = max(max_x, x)
+
+            if x == prev_x:
+                stuck_cnt += 1
+            else:
+                stuck_cnt = 0
+            prev_x = x
 
             in_jump = any(sx <= x <= ex for sx, ex in windows)
             act = 4 if in_jump else 3
@@ -130,7 +138,7 @@ class EpisodicMemoryAgent:
             if info.get('flag_get', False) or x >= 3161:
                 flag = True
                 break
-            if terminated:
+            if terminated or stuck_cnt >= 40:
                 break
 
         env.close()

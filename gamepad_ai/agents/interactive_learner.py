@@ -43,6 +43,8 @@ def run_adaptive_learning_session(
         step = 0
         ep_max_x = 0
         flag = False
+        prev_x = 40
+        stuck_counter = 0
 
         print(f"\n▶️ [RUN #{episode}] Mario starting traversal...")
         while step < 1400:
@@ -59,6 +61,13 @@ def run_adaptive_learning_session(
             flag = info.get('flag_get', False)
             recorder.write_frame(obs, step, x, ep_max_x, hud_status, flag=flag)
 
+            # Detect if Mario is stuck against a wall/pipe
+            if x == prev_x:
+                stuck_counter += 1
+            else:
+                stuck_counter = 0
+            prev_x = x
+
             if flag or x >= 3161:
                 flag = True
                 print(f"🏆 [RUN #{episode}] SUCCESS! FLAGPOLE REACHED AT X = {x} in {step} frames ({step/60.0:.2f}s)!")
@@ -66,16 +75,17 @@ def run_adaptive_learning_session(
                     recorder.write_frame(obs, step, x, ep_max_x, f"🏆 RUN {episode}: LEVEL BEATEN!", flag=True)
                 break
 
-            if terminated:
-                death_x = info.get('x_pos', 0)
-                print(f"💥 [RUN #{episode}] Died at X = {death_x} (Step {step})")
+            if terminated or stuck_counter >= 45:
+                failure_reason = "DIED" if terminated else "BLOCKED BY OBSTACLE"
+                fail_x = info.get('x_pos', ep_max_x)
+                print(f"💥 [RUN #{episode}] {failure_reason} at X = {fail_x} (Step {step})")
                 for _ in range(20):
-                    recorder.write_frame(obs, step, death_x, ep_max_x, f"💥 DIED AT X={death_x} - LEARNING FROM MISTAKE...")
+                    recorder.write_frame(obs, step, fail_x, ep_max_x, f"💥 {failure_reason} AT X={fail_x} - ADAPTING...")
 
-                # Trigger adaptation
-                learned = memory_agent.learn_from_death(death_x, step, env)
+                # Trigger adaptation from mistake
+                learned = memory_agent.learn_from_death(fail_x, step)
                 if not learned:
-                    print("⚠️ Could not adapt past this hazard. Terminating session.")
+                    print("⚠️ Could not adapt past this obstacle.")
                 break
 
         max_distance_seen = max(max_distance_seen, ep_max_x)
