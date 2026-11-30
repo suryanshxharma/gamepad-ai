@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gamepad-ai"
+version = "0.1.0"
+description = "Autonomous AI game agent, automated QA playtesting, and speedrunning framework"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Gamepad AI Team"}
+]
+keywords = ["game-ai", "reinforcement-learning", "speedrun", "automated-qa", "gym", "nes"]
+dependencies = [
+    "gym-super-mario-bros>=7.4.0",
+    "nes-py>=8.2.1",
+    "pygame>=2.6.0",
+    "opencv-python>=4.8.0",
+    "numpy>=1.24.0",
+    "torch>=2.0.0",
+    "torchvision>=0.15.0",
+    "stable-baselines3>=2.0.0",
+    "mss>=9.0.0",
+    "pillow>=10.0.0"
+]
+
+[project.scripts]
+gamepad-ai = "gamepad_ai.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["gamepad_ai*"]
