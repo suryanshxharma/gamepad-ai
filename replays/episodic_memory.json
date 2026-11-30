@@ -204,8 +204,9 @@
     }
   ],
   "record": {
-    "best_steps": 1145,
-    "best_time_sec": 19.083,
-    "generations": 28
+    "best_steps": 1136,
+    "best_time_sec": 18.933,
+    "generations": 32,
+    "flag_trigger_x": 3134
   }
 }

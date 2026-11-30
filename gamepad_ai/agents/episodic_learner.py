@@ -106,9 +106,11 @@ class EpisodicMemoryAgent:
 
     def mutate_for_speed(self) -> List[List[int]]:
         """
-        Micro-optimizes jump windows by:
-        1. Shaving 1-4 pixels off jump duration (spends more frames sprinting on ground).
-        2. Shifting takeoffs 1-2 pixels closer to obstacles.
+        Autonomous Multi-Strategy Speed Optimization:
+        1. Pruning: Test dropping redundant air-hops so Mario stays on ground sprinting at 3.0 px/frame.
+        2. Tightening: Shaves 2-6 pixels off jump durations to reduce flight time.
+        3. Takeoff Nudging: Shifts takeoff +-1..2 pixels closer to obstacles.
+        4. Low Flagpole Optimization: Shaves trigger coordinate for the flagpole descent.
         """
         import random
         import copy
@@ -116,17 +118,27 @@ class EpisodicMemoryAgent:
         if not mutated:
             return mutated
 
-        # Favour tightening windows (spends more frames building sprint speed on ground)
-        num_mutations = random.randint(1, 3)
-        indices = random.sample(range(len(mutated)), min(num_mutations, len(mutated)))
+        strategy = random.choice(["tighten", "tighten", "prune", "shift", "flag"])
 
-        for idx in indices:
+        if strategy == "prune" and len(mutated) > 16:
+            # Drop a random window
+            idx = random.randint(0, len(mutated) - 1)
+            del mutated[idx]
+        elif strategy == "tighten":
+            idx = random.randint(0, len(mutated) - 1)
             sx, ex = mutated[idx]
-            delta_len = random.choice([-4, -3, -2, -1, 0])
-            delta_start = random.choice([-2, -1, 0, 1])
-            new_sx = max(40, sx + delta_start)
-            new_ex = max(new_sx + 15, ex + delta_len)
-            mutated[idx] = [new_sx, new_ex]
+            delta = random.randint(2, 5)
+            if ex - delta > sx + 12:
+                mutated[idx] = [sx, ex - delta]
+        elif strategy == "shift":
+            idx = random.randint(0, len(mutated) - 1)
+            sx, ex = mutated[idx]
+            delta = random.choice([-2, -1, 1, 2])
+            mutated[idx] = [max(40, sx + delta), ex]
+        elif strategy == "flag":
+            current_fx = self.memory.get("record", {}).get("flag_trigger_x", 3135)
+            new_fx = max(3130, current_fx + random.choice([-2, -1, 1]))
+            self.memory.setdefault("record", {})["flag_trigger_x"] = new_fx
 
         return mutated
 
@@ -158,8 +170,9 @@ class EpisodicMemoryAgent:
         else:
             self.recovery_mode = 0
 
-        # Flagpole sequence
-        if x >= 3150:
+        # Flagpole sequence: grab the low base block as soon as within range to trigger castle walkaway
+        flag_trigger_x = self.memory.get("record", {}).get("flag_trigger_x", 3135)
+        if x >= flag_trigger_x:
             return 2, "GRAB FLAGPOLE"
 
         # Check learned jump solutions
