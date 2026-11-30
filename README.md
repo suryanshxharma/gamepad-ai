@@ -72,3 +72,24 @@ pytest tests/
 
 ## 📄 License
 MIT License.
+
+---
+
+## 🧠 Self-Learning RL Pipeline (`gamepad-ai train-rl`)
+
+Gamepad AI features an end-to-end **Warm-Started Reinforcement Learning (PPO)** engine:
+
+1. **Expert Demonstration Warm-Start**: Pre-trains the PPO `CnnPolicy` convolutional feature extractor directly on the optimal 19.75s demonstration dataset (`speedrun_demo.npz`).
+2. **Reinforcement Learning Fine-Tuning**: Trains the agent using Proximal Policy Optimization (PPO) against a customized speedrun environment (`MarioSpeedrunEnv`) with:
+   - Aggressive forward velocity rewards ($2.0 \times \Delta X$).
+   - Anti-camping penalties for staying stationary.
+   - Speedrun completion bonuses ($+500.0$ for flagpole trigger).
+3. **Live Replay HUD**: Inspects real-time actions, frame numbers, and distance progression (`gamepad-ai watch-rl`).
+
+```bash
+# 1. Warm-start policy and train for 15k steps
+python -m gamepad_ai.cli train-rl --demo speedrun_demo.npz --epochs 25 --steps 15000
+
+# 2. Watch trained RL agent run and record video tape
+python -m gamepad_ai.cli watch-rl --model mario_rl_speedrunner.zip --output rl_run.mp4
+```

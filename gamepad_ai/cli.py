@@ -55,14 +55,22 @@ def run_speedrunner_cmd(args):
     recorder.close()
     print(f"🎬 Video replay successfully saved to: {output_file}")
 
-def run_learn_cmd(args):
-    from gamepad_ai.agents.rl_trainer import RLSpeedrunnerTrainer
-    episodes = args.episodes or 5
-    trainer = RLSpeedrunnerTrainer(
-        warmstart_weights=args.warmstart,
-        replays_dir=args.replays_dir
+def run_train_rl_cmd(args):
+    from gamepad_ai.agents.train_rl import train_self_learning_speedrunner
+    train_self_learning_speedrunner(
+        demo_path=args.demo,
+        model_save_path=args.save,
+        pretrain_epochs=args.epochs,
+        rl_timesteps=args.steps
     )
-    trainer.train_episodes(num_episodes=episodes)
+
+def run_watch_rl_cmd(args):
+    from gamepad_ai.agents.watch_rl import watch_rl_agent
+    watch_rl_agent(
+        model_path=args.model,
+        output_tape=args.output,
+        max_episodes=args.episodes
+    )
 
 def main():
     parser = argparse.ArgumentParser(
@@ -71,21 +79,30 @@ def main():
     )
     subparsers = parser.add_subparsers(dest="command", help="Sub-commands")
 
-    # Speedrun command
+    # 1. Deterministic Speedrunner
     sr_parser = subparsers.add_parser("speedrun", help="Run the optimal Mario 1-1 speedrunner")
     sr_parser.add_argument("-o", "--output", default="speedrun_tape.mp4", help="Output MP4 replay file")
 
-    # Learn command
-    learn_parser = subparsers.add_parser("learn", help="Train self-improving RL agent and record progression videos")
-    learn_parser.add_argument("-e", "--episodes", type=int, default=5, help="Number of training episodes")
-    learn_parser.add_argument("--warmstart", default="models/mario_warmstart_policy.pt", help="Path to warmstart weights")
-    learn_parser.add_argument("--replays-dir", default="replays", help="Directory to save milestone progression videos")
+    # 2. Self-Learning RL Training
+    train_parser = subparsers.add_parser("train-rl", help="Warm-start and train self-improving RL agent")
+    train_parser.add_argument("--demo", default="speedrun_demo.npz", help="Demonstration npz path")
+    train_parser.add_argument("--steps", type=int, default=10000, help="RL fine-tuning steps")
+    train_parser.add_argument("--epochs", type=int, default=15, help="Warm-start pretraining epochs")
+    train_parser.add_argument("--save", default="mario_rl_speedrunner.zip", help="Model checkpoint path")
+
+    # 3. Watch Trained RL Agent
+    watch_parser = subparsers.add_parser("watch-rl", help="Watch trained RL agent play")
+    watch_parser.add_argument("--model", default="mario_rl_speedrunner.zip", help="Model checkpoint path")
+    watch_parser.add_argument("-o", "--output", default="rl_speedrun_tape.mp4", help="Output MP4 replay file")
+    watch_parser.add_argument("--episodes", type=int, default=3, help="Number of test episodes")
 
     args = parser.parse_args()
     if args.command == "speedrun":
         run_speedrunner_cmd(args)
-    elif args.command == "learn":
-        run_learn_cmd(args)
+    elif args.command == "train-rl":
+        run_train_rl_cmd(args)
+    elif args.command == "watch-rl":
+        run_watch_rl_cmd(args)
     else:
         parser.print_help()
         sys.exit(0)

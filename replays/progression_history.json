@@ -1,0 +1,18 @@
+[
+  {
+    "episode": 1,
+    "steps": 267,
+    "max_x": 434,
+    "flag": false,
+    "video": "replays/progression_ep_001_x_434.mp4",
+    "reason": "New Record Distance: 434/3161"
+  },
+  {
+    "episode": 2,
+    "steps": 346,
+    "max_x": 596,
+    "flag": false,
+    "video": "replays/progression_ep_002_x_596.mp4",
+    "reason": "New Record Distance: 596/3161"
+  }
+]
