@@ -17,7 +17,8 @@ from gamepad_ai.vision.recorder import HUDVideoRecorder
 def run_adaptive_learning_session(
     max_episodes: int = 15,
     output_video: str = "replays/live_adaptation_learning.mp4",
-    from_scratch: bool = False
+    from_scratch: bool = False,
+    render_screen: bool = False
 ):
     print("=" * 70)
     print("🧠 GAMEPAD AI: TRUE ADAPTIVE LEARNING ENGINE")
@@ -32,7 +33,7 @@ def run_adaptive_learning_session(
     env = gym_super_mario_bros.make('SuperMarioBros-1-1-v0', render_mode='rgb_array')
     env = JoypadSpace(env, RIGHT_ONLY)
 
-    recorder = HUDVideoRecorder(output_video, resolution=(768, 720), fps=60)
+    recorder = HUDVideoRecorder(output_video, resolution=(768, 720), fps=60, render_screen=render_screen)
 
     episode = 0
     max_distance_seen = 0
@@ -102,6 +103,7 @@ if __name__ == "__main__":
     parser.add_argument("--episodes", type=int, default=10, help="Max learning runs")
     parser.add_argument("-o", "--output", default="replays/live_adaptation_learning.mp4", help="Output replay video")
     parser.add_argument("--scratch", action="store_true", help="Start from zero memory")
+    parser.add_argument("--render", action="store_true", help="Render live gameplay on desktop screen")
     args = parser.parse_args()
 
-    run_adaptive_learning_session(max_episodes=args.episodes, output_video=args.output, from_scratch=args.scratch)
+    run_adaptive_learning_session(max_episodes=args.episodes, output_video=args.output, from_scratch=args.scratch, render_screen=args.render)

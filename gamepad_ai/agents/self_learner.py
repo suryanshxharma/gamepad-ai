@@ -16,7 +16,8 @@ from gamepad_ai.vision.recorder import HUDVideoRecorder
 
 def run_autonomous_self_learner(
     episodes: int = 5,
-    output_tape: str = "replays/autonomous_learning_tape.mp4"
+    output_tape: str = "replays/autonomous_learning_tape.mp4",
+    render_screen: bool = False
 ):
     print("=" * 70)
     print("🤖 GAMEPAD AI: SELF-LEARNING AGENT (EPISODIC EVOLUTION)")
@@ -28,7 +29,7 @@ def run_autonomous_self_learner(
     env = JoypadSpace(env, RIGHT_ONLY)
 
     os.makedirs(os.path.dirname(output_tape), exist_ok=True)
-    recorder = HUDVideoRecorder(output_tape, resolution=(768, 720), fps=60)
+    recorder = HUDVideoRecorder(output_tape, resolution=(768, 720), fps=60, render_screen=render_screen)
     agent = EpisodicEvolutionaryAgent()
 
     for ep in range(1, episodes + 1):
@@ -82,6 +83,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--episodes", type=int, default=5, help="Number of episodes")
     parser.add_argument("-o", "--output", default="replays/autonomous_learning_tape.mp4", help="Output replay tape")
+    parser.add_argument("--render", action="store_true", help="Render live gameplay on desktop screen")
     args = parser.parse_args()
 
-    run_autonomous_self_learner(episodes=args.episodes, output_tape=args.output)
+    run_autonomous_self_learner(episodes=args.episodes, output_tape=args.output, render_screen=args.render)

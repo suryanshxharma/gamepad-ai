@@ -1,0 +1,38 @@
+{
+  "jump_windows": [
+    [
+      285,
+      310
+    ],
+    [
+      404,
+      429
+    ],
+    [
+      564,
+      589
+    ],
+    [
+      629,
+      669
+    ]
+  ],
+  "death_log": [
+    {
+      "death_x": 315,
+      "death_step": 106
+    },
+    {
+      "death_x": 434,
+      "death_step": 212
+    },
+    {
+      "death_x": 594,
+      "death_step": 264
+    },
+    {
+      "death_x": 722,
+      "death_step": 308
+    }
+  ]
+}

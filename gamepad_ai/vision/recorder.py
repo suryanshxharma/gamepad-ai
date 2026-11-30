@@ -7,10 +7,12 @@ import cv2
 import numpy as np
 
 class HUDVideoRecorder:
-    def __init__(self, filename: str, resolution: Tuple[int, int] = (768, 720), fps: int = 60):
+    def __init__(self, filename: str, resolution: Tuple[int, int] = (768, 720), fps: int = 60, render_screen: bool = False):
         self.filename = filename
         self.width, self.height = resolution
         self.fps = fps
+        self.render_screen = render_screen
+        self.window_name = "Gamepad AI - Live Neural Game Screen"
         self.writer = cv2.VideoWriter(
             filename,
             cv2.VideoWriter_fourcc(*'mp4v'),
@@ -47,5 +49,11 @@ class HUDVideoRecorder:
 
         self.writer.write(frame_bgr)
 
+        if self.render_screen:
+            cv2.imshow(self.window_name, frame_bgr)
+            cv2.waitKey(1)
+
     def close(self):
         self.writer.release()
+        if self.render_screen:
+            cv2.destroyAllWindows()
