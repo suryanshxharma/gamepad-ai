@@ -107,7 +107,7 @@ class EpisodicMemoryAgent:
     def mutate_for_speed(self) -> List[List[int]]:
         """
         Micro-optimizes jump windows by:
-        1. Shaving 1-3 pixels off jump duration (spends more frames sprinting on ground).
+        1. Shaving 1-4 pixels off jump duration (spends more frames sprinting on ground).
         2. Shifting takeoffs 1-2 pixels closer to obstacles.
         """
         import random
@@ -116,14 +116,14 @@ class EpisodicMemoryAgent:
         if not mutated:
             return mutated
 
-        num_mutations = random.randint(1, 2)
+        # Favour tightening windows (spends more frames building sprint speed on ground)
+        num_mutations = random.randint(1, 3)
         indices = random.sample(range(len(mutated)), min(num_mutations, len(mutated)))
 
         for idx in indices:
             sx, ex = mutated[idx]
-            # Try tighter jump duration or slight offset shift
-            delta_len = random.choice([-3, -2, -1, 0, 1])
-            delta_start = random.choice([-1, 0, 1])
+            delta_len = random.choice([-4, -3, -2, -1, 0])
+            delta_start = random.choice([-2, -1, 0, 1])
             new_sx = max(40, sx + delta_start)
             new_ex = max(new_sx + 15, ex + delta_len)
             mutated[idx] = [new_sx, new_ex]
