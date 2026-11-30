@@ -6,7 +6,7 @@ Gamepad AI is a production-grade framework designed to build, test, and benchmar
 
 ---
 
-## ⚡ Highlights
+## Highlights
 
 - **World-Class Speedrunning**: Reaches the flagpole in Super Mario Bros (Level 1-1) in **1,185 frames (~19.75 seconds)** using continuous B-Dash sprint and sub-frame hazard leaps.
 - **Automated QA & Softlock Detection**: Monitors visual state divergence to automatically flag player softlocks, infinite oscillations, and physics clipping boundaries.
@@ -37,7 +37,7 @@ gamepad-ai/
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Installation
 Clone the repository and install dependencies inside your virtual environment:
@@ -61,7 +61,7 @@ pytest tests/
 
 ---
 
-## 🏆 Performance Benchmarks (Super Mario Bros 1-1)
+## Performance Benchmarks (Super Mario Bros 1-1)
 
 | Agent Mode | Time (Seconds) | Total Frames | Traversal Method |
 | :--- | :--- | :--- | :--- |
