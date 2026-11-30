@@ -41,6 +41,7 @@ def run_adaptive_learning_session(
     while episode < max_episodes:
         episode += 1
         obs, info = env.reset()
+        memory_agent.reset_episode()
         step = 0
         ep_max_x = 0
         flag = False

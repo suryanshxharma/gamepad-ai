@@ -26,8 +26,16 @@ class EpisodicMemoryAgent:
     def __init__(self, memory_file: str = "replays/episodic_memory.json"):
         self.memory_file = memory_file
         self.memory = self._load_memory()
+        self.prev_x = 40
+        self.stuck_cnt = 0
+        self.recovery_mode = 0
         # Memory structure:
         # { "jump_windows": [[start_x, end_x], ...], "deaths": [{"x": int, "step": int, ...}] }
+
+    def reset_episode(self):
+        self.prev_x = 40
+        self.stuck_cnt = 0
+        self.recovery_mode = 0
 
     def _load_memory(self) -> Dict[str, Any]:
         if os.path.exists(self.memory_file):
@@ -40,6 +48,13 @@ class EpisodicMemoryAgent:
 
     def save_memory(self):
         os.makedirs(os.path.dirname(self.memory_file), exist_ok=True)
+        # Deduplicate and sort jump windows before saving
+        unique_windows = []
+        for w in sorted(self.memory["jump_windows"], key=lambda item: item[0]):
+            if w not in unique_windows:
+                unique_windows.append(w)
+        self.memory["jump_windows"] = unique_windows
+
         with open(self.memory_file, "w") as f:
             json.dump(self.memory, f, indent=2)
 
@@ -49,14 +64,36 @@ class EpisodicMemoryAgent:
         self.save_memory()
 
     def get_action(self, x: int, y: int, step: int) -> Tuple[int, str]:
+        # Track if Mario is blocked/stuck against an obstacle or staircase
+        if x == self.prev_x:
+            self.stuck_cnt += 1
+        else:
+            self.stuck_cnt = 0
+        self.prev_x = x
+
+        # Autonomous Decision Making: If blocked by a step or obstacle, try alternate actions!
+        # Step 1: Release A button (Joypad 3 = Right + Sprint) for 1-2 frames to clear NES jump buffer
+        # Step 2: Trigger full vault jump (Joypad 4 = Right + Jump + Sprint) to leap over the step
+        if self.stuck_cnt >= 3 and self.recovery_mode == 0:
+            self.recovery_mode = 1
+
+        if self.recovery_mode == 1:
+            self.recovery_mode = 2
+            return 3, "DECISION: RELEASE A JUMP BUFFER"
+        elif 2 <= self.recovery_mode <= 24:
+            self.recovery_mode += 1
+            return 4, f"DECISION: ADAPTIVE VAULT LEAP ({self.recovery_mode - 1}/24)"
+        else:
+            self.recovery_mode = 0
+
+        # Flagpole sequence
+        if x >= 3150:
+            return 2, "GRAB FLAGPOLE"
+
         # Check learned jump solutions
         for (sx, ex) in self.memory["jump_windows"]:
             if sx <= x <= ex:
                 return 4, f"LEARNED ACTION: JUMP HAZARD ({sx}..{ex})"
-
-        # Flagpole sequence
-        if x >= 3150 or step > 1170:
-            return 2, "GRAB FLAGPOLE"
 
         # Default naive action: sprint forward
         return 3, "DEFAULT ACTION: SPRINT"
