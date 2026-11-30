@@ -1,7 +1,7 @@
 """
 Unified Autonomous Self-Learning Agent Runner.
-Executes autonomous game runs, learns from mistakes, and records progressive video tapes
-demonstrating continuous advancement across episodes until the level is mastered.
+Executes autonomous game runs, learns from mistakes, mutates trajectory parameters,
+and records progressive video tapes demonstrating continuous advancement across episodes.
 """
 
 import os
@@ -11,16 +11,16 @@ import gym_super_mario_bros
 from nes_py.wrappers import JoypadSpace
 from gym_super_mario_bros.actions import RIGHT_ONLY
 
-from gamepad_ai.agents.deep_rl_learner import SelfLearningSpeedrunAgent
+from gamepad_ai.agents.evolutionary_optimizer import EpisodicEvolutionaryAgent
 from gamepad_ai.vision.recorder import HUDVideoRecorder
 
 def run_autonomous_self_learner(
-    episodes: int = 3,
+    episodes: int = 5,
     output_tape: str = "replays/autonomous_learning_tape.mp4"
 ):
     print("=" * 70)
-    print("🤖 GAMEPAD AI: AUTONOMOUS GAME BOT (SELF-LEARNING & LEVEL MASTER)")
-    print(f"Goal: Autonomously navigate, learn from hazards, and complete Level 1-1")
+    print("🤖 GAMEPAD AI: SELF-LEARNING AGENT (EPISODIC EVOLUTION)")
+    print("Goal: Learn from mistakes, test micro-optimizations, and shave frames every run")
     print(f"Episodes Scheduled: {episodes} | Output Video: {output_tape}")
     print("=" * 70)
 
@@ -29,7 +29,7 @@ def run_autonomous_self_learner(
 
     os.makedirs(os.path.dirname(output_tape), exist_ok=True)
     recorder = HUDVideoRecorder(output_tape, resolution=(768, 720), fps=60)
-    agent = SelfLearningSpeedrunAgent()
+    agent = EpisodicEvolutionaryAgent()
 
     for ep in range(1, episodes + 1):
         agent.reset()
@@ -38,40 +38,49 @@ def run_autonomous_self_learner(
         max_x = 0
         flag = False
 
-        print(f"\n🎮 [Episode {ep}/{episodes}] Agent spawned at X = 40...")
+        record = agent.best_record
+        print(f"\n🎮 [Generation {record['generations'] + 1} | Run {ep}/{episodes}] Best Record: {record['best_steps']} steps ({record['best_time_sec']}s)")
+
         while True:
             step += 1
-            action, status = agent.get_action(obs, info)
-            obs, reward, terminated, truncated, info = env.step(action)
-
             x = info.get('x_pos', 40)
+            y = info.get('y_pos', 0)
             max_x = max(max_x, x)
+
+            action, status = agent.get_action(x, y)
+            obs, reward, terminated, truncated, info = env.step(action)
             flag = info.get('flag_get', False)
 
             # Record with HUD overlay
-            display_status = f"Ep {ep} | {status}"
-            recorder.write_frame(obs, step, x, max_x, display_status, flag=flag)
+            hud_status = f"Run {ep} | {status} | Target: <{record['best_steps']} steps"
+            recorder.write_frame(obs, step, x, max_x, hud_status, flag=flag)
 
             if flag or x >= 3161:
                 flag = True
-                print(f"🏆 [Episode {ep}] FLAGPOLE CLEARED! Reached X = {max_x} in {step} frames ({step/60.0:.2f}s)!")
-                for _ in range(60):
-                    recorder.write_frame(obs, step, x, max_x, "🏆 VICTORY - LEVEL 1-1 CLEARED!", flag=True)
+                print(f"🏁 Reached Flagpole at X = {max_x} in {step} frames ({step/60.0:.2f}s)!")
+                for _ in range(30):
+                    recorder.write_frame(obs, step, x, max_x, "🏁 FLAGPOLE REACHED!", flag=True)
                 break
 
             if terminated:
-                print(f"💥 [Episode {ep}] Terminated at X = {x}. Registering hazard memory...")
                 break
 
-        agent.record_episode_result(step, max_x, flag, info.get('time', 0))
+        # Register run feedback to mutate and improve genome
+        improved = agent.feedback(step, max_x, flag, info.get('time', 0))
+        if improved:
+            print("🚀 Successfully improved and persisted faster speedrun trajectory!")
+
+        # Spawn new mutated candidate for next episode
+        if ep < episodes:
+            agent.active_genome = agent._mutate_genome(agent.best_genome)
 
     env.close()
     recorder.close()
-    print(f"\n🎬 Full training & victory replay saved to: {output_tape}")
+    print(f"\n🎬 Full training & improvement replay saved to: {output_tape}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--episodes", type=int, default=3, help="Number of episodes")
+    parser.add_argument("--episodes", type=int, default=5, help="Number of episodes")
     parser.add_argument("-o", "--output", default="replays/autonomous_learning_tape.mp4", help="Output replay tape")
     args = parser.parse_args()
 

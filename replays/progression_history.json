@@ -38,5 +38,13 @@
     "max_x": 3161,
     "flag_cleared": true,
     "in_game_timer": 341
+  },
+  {
+    "episode": 6,
+    "steps": 1185,
+    "time_seconds": 19.75,
+    "max_x": 3161,
+    "flag_cleared": true,
+    "in_game_timer": 341
   }
 ]
